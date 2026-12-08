@@ -80,7 +80,18 @@ jobs:
       - name: Build and push Docker image
         if: env.DOCKERHUB_USERNAME != '' && env.DOCKERHUB_TOKEN != ''
         run: |
-          SHORT_SHA=${GITHUB_SHA::7}
-          docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/devops-lab-frontend:${SHORT_SHA} -t ${{ secrets.DOCKERHUB_USERNAME }}/devops-lab-frontend:stable .
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/devops-lab-frontend:${SHORT_SHA}
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/devops-lab-frontend:stable
+          set -e
+          SHORT_SHA="${GITHUB_SHA::7}"
+          USER_NAME="$(printf '%s' "$DOCKERHUB_USERNAME" | tr -d '[:space:]')"
+
+          if [ -z "$USER_NAME" ]; then
+            echo "❌ DOCKERHUB_USERNAME ว่างเปล่าหลังตัดช่องว่าง กรุณาตรวจสอบ GitHub Secrets"
+            exit 1
+          fi
+
+          IMAGE_SHA="${USER_NAME}/devops-lab-frontend:${SHORT_SHA}"
+          IMAGE_STABLE="${USER_NAME}/devops-lab-frontend:stable"
+
+          docker build -t "$IMAGE_SHA" -t "$IMAGE_STABLE" .
+          docker push "$IMAGE_SHA"
+          docker push "$IMAGE_STABLE"
